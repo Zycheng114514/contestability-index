@@ -1676,7 +1676,7 @@ window.CI_BOOT = function () {
     function drawStage() {
       stageHead.textContent = "";
       stage.textContent = "";
-      stageHead.appendChild(chartHead("Map of " + measure() + ", " + DJ_DATE));
+      stageHead.appendChild(chartHead(cap(measure()) + ", " + DJ_DATE));
       var ms = el("div", "map-stage");
       world = drawWorld({ interactive: true, keyRef: function () { return S.dim; } });
       ms.appendChild(world);

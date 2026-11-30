@@ -1689,10 +1689,7 @@ window.CI_BOOT = function () {
     function drawStage() {
       stageHead.textContent = "";
       stage.textContent = "";
-      stageHead.appendChild(chartHead(
-        "Map of " + measure() + ", " + DJ_DATE,
-        "Gray areas have not been assessed.",
-        [helpLink("#/methodology/" + (S.dim === "overall" ? "dejure" : S.dim), "How " + measure() + " is measured")]));
+      stageHead.appendChild(chartHead("Map of " + measure() + ", " + DJ_DATE));
       var ms = el("div", "map-stage");
       world = drawWorld({ interactive: true, keyRef: function () { return S.dim; } });
       ms.appendChild(world);

@@ -2998,8 +2998,7 @@ window.CI_BOOT = function () {
   function pageApplications(app) {
     document.title = "Applications · The Contestability Index";
     var s = section(), w = el("div", "wrap");
-    head(w, "Applications", "Applications of the Contestability Index", "Research analyses and illustrative applications using the index data.");
-    w.appendChild(tbdP("Authors of the three analyses below. Market case studies, analytical notes and research results can be added as further entries."));
+    head(w, "Applications", "Applications of the Contestability Index");
     var list = el("div", "app-list");
     APPS.forEach(function (a, i) {
       var c = el("div", "app-card");

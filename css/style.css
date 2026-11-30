@@ -693,6 +693,7 @@ table.ind-list td:first-child { white-space: nowrap; }
 
 /* ---- Applications */
 .app-list { display: grid; gap: 14px; max-width: 980px; }
+.sec-head + .app-list { margin-top: 22px; }
 .app-card { background: #fff; border: 1px solid var(--rule); border-radius: 6px; padding: 18px 22px 14px; }
 .app-card h3 { margin: 0 0 6px; font-weight: 500; font-size: 1.3rem; }
 .app-card h3 a { color: var(--ink); text-decoration: none; }

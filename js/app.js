@@ -353,6 +353,8 @@ window.CI_BOOT = function () {
     });
     box.appendChild(key2);
     if (hasDF) box.appendChild(el("div", "tt-foot", "Dots: De Facto, " + DF_NOW + ", one per gatekeeper–market pair."));
+    // on a map (a place is given), the card of the EU and of Germany says how the two are colored
+    if (place && (code === "EU" || code === "DE")) box.appendChild(el("div", "tt-foot", "Germany carries its own score; the other 26 EU member states carry the EU score."));
     box.appendChild(el("div", "tt-foot", "Click for the full profile."));
     return box;
   }
@@ -1681,13 +1683,11 @@ window.CI_BOOT = function () {
       world = drawWorld({ interactive: true, keyRef: function () { return S.dim; } });
       ms.appendChild(world);
       stage.appendChild(ms);
-      stage.appendChild(el("p", "small muted map-note", "Germany carries its own score; the other 26 EU member states carry the EU score."));
     }
     function drawMatrix() {
       matrixHead.textContent = "";
       matrixHost.textContent = "";
       matrixHead.appendChild(chartHead("Every De Jure score: " + nM + " obligation categories × " + nJ + " jurisdictions",
-        "Overall and dimension scores are the shaded rows. " +
         "Columns are ordered by " + measure() + ".",
         [helpLink("#/methodology/dejure", "How a De Jure score is built")]));
       matrixHost.appendChild(categoryMatrix(rankedBy(S.dim), { dim: S.dim === "overall" ? null : S.dim, cat: S.cat }));

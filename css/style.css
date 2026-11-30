@@ -527,8 +527,6 @@ blockquote.translation { border-left-color: var(--soft); }
 .chart-head h3 { margin: 0 0 2px; font-weight: 400; font-size: 1.2rem; }
 .chart-head .pz-sub { margin: 0; font-size: 0.86rem; color: var(--ink-2); max-width: 760px; }
 .chart-tools { display: flex; align-items: center; gap: 8px; }
-.dataline { margin: 0 auto; padding: 7px 16px; font-size: 0.8rem; color: var(--ink-2); border-bottom: 1px solid var(--rule-soft); }
-.dataline b { color: var(--ink); font-weight: 700; }
 .version-box { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0; margin: 0 0 18px; border: 1px solid var(--rule); border-radius: 4px; background: var(--band-2); }
 .version-box > div { padding: 9px 14px; border-right: 1px solid var(--rule-soft); }
 .version-box span { display: block; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--ink-2); }

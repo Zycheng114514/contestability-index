@@ -1633,18 +1633,6 @@ window.CI_BOOT = function () {
     bar.appendChild(subBand);
     return bar;
   }
-  // Which data the reader is looking at: version and observation dates, with the citation one click away.
-  function dataLine(extra) {
-    var p = el("p", "dataline wrap");
-    add(p, el("b", null, VERSION), " · De Jure: law in force, " + DJ_DATE + " · De Facto: " + DF_BASE + " and " + DF_NOW + " · ");
-    var c = el("button", "linkish", "Cite");
-    c.type = "button";
-    c.addEventListener("click", function (e) { e.stopPropagation(); openCite(); });
-    c.classList.add("opens-panel");
-    add(p, c, " · ", link("#/data/docs", "Version details"));
-    if (extra) add(p, " · ", extra);
-    return p;
-  }
   function dimSelect(onChange, allLabel) {
     var sel = el("select", "pselect");
     sel.setAttribute("aria-label", "Dimension");
@@ -1658,7 +1646,6 @@ window.CI_BOOT = function () {
   function pageDeJure(app) {
     document.title = "Explore Data: De Jure · The Contestability Index";
     app.appendChild(exploreBar("dejure", [["View", segmented([["map", "Map"]], "map", function () {}, "View")]]));
-    app.appendChild(dataLine());
 
     var grid = el("div", "explore-grid"), list = el("div", "dimlist"), pane = el("div", "rankpane");
     var dimButtons = {};
@@ -1916,7 +1903,6 @@ window.CI_BOOT = function () {
     var perSeg = segmented([["baseline", DF_BASE], ["current", DF_NOW], ["change", "Change"]], S.period, function (v) { S.period = v; draw(); }, "Observation period");
     var dsel = dimSelect(function () { S.cat = null; draw(); });
     app.appendChild(exploreBar("defacto", [["Period", perSeg], ["Dimension", dsel]]));
-    app.appendChild(dataLine());
     var s = section(null, "defacto"), w = el("div", "wrap");
     head(w, "De Facto", "What is observed in " + words(nU) + " gatekeeper–market pairs",
       add(el("p", "sec-intro"), "Market-level observations for " + listText(UNITS.map(function (u) { return unitById[u].name + " (" + unitPlace(u) + ")"; })) +
@@ -2228,7 +2214,6 @@ window.CI_BOOT = function () {
     document.title = "Explore Data: Compare · The Contestability Index";
     var typeSeg = segmented([["jur", "Jurisdictions"], ["mkt", "Markets"], ["gap", "De Jure vs. De Facto"]], S.cmp, function (v) { S.cmp = v; draw(); }, "Comparison type");
     app.appendChild(exploreBar("compare", [typeSeg]));
-    app.appendChild(dataLine());
     var s = section(null, "compare"), w = el("div", "wrap");
     var TITLES = { jur: ["Jurisdiction comparison", "Two or more jurisdictions, on the law"],
                    mkt: ["Market comparison", "Two or three gatekeeper–market pairs, before and after"],
@@ -2311,7 +2296,6 @@ window.CI_BOOT = function () {
       go(exploreHref("compare"));
     });
     app.appendChild(ctrlBar([back, jurSelect(code), cmpB]));
-    app.appendChild(dataLine());
     var grid = el("div", "wrap profile-grid"), side = el("div", "profile-side"), main = el("div", "profile-main");
     grid.style.padding = "0";
 
@@ -2485,7 +2469,7 @@ window.CI_BOOT = function () {
 
   /* ========================================================== TAB 3: METHODOLOGY */
   var METH = [["concept", "1 | Concept & Scope"], ["framework", "2 | Measurement Framework"], ["dejure", "3 | De Jure Scoring"],
-              ["defacto", "4 | De Facto Scoring"], ["limits", "5 | Interpretation & Limitations"], ["docs", "6 | Technical Documentation"]];
+              ["defacto", "4 | De Facto Scoring"], ["limits", "5 | Interpretation & Limitations"]];
   function fold(title, meta, nodes, cls) {
     var d = el("details", "fold" + (cls ? " " + cls : "")), sm = el("summary");
     add(sm, title, meta ? el("span", "meta", meta) : null);
@@ -2547,7 +2531,8 @@ window.CI_BOOT = function () {
 
   /* ---- The Methodology is one article (since 2026-11-24).
      Its paragraphs are the team's own sentences, from the working paper, the Methodology Manual and the Coding Handbook,
-     arranged under the six sections of the plan. They are kept in data/paper.json under article.passages and shown
+     arranged under the first five sections of the plan (the sixth, Technical Documentation, was moved to
+     Data & Sources, Documentation, on 2026-11-30). They are kept in data/paper.json under article.passages and shown
      without a marker; build/check_methodology_text.py stops the publication if a part is not found word for word in
      its document. Paragraphs written for the site (figures read from the database, how to use a table) use aiP and
      keep the [AI generated] marker. */
@@ -2897,26 +2882,6 @@ window.CI_BOOT = function () {
     }
     h(c5, "Coding judgment and validation");
     add(c5, ap("lim_judgment"));
-
-    /* ---- 6. Technical Documentation */
-    var c6 = sec("docs", "6. Technical Documentation");
-    c6.appendChild(versionBox());
-    var dl = el("ul", "doc-list");
-    function doc(title, note, action) { dl.appendChild(add(el("li"), el("strong", null, title), note ? el("span", "muted small", " · " + note) : null, action ? " " : null, action)); }
-    function docRow(id, title, note) {
-      var d = docFile(id);
-      doc(title, note + (d ? " · PDF" + (d.pages ? ", " + d.pages + " pages" : "") + ", " + (d.bytes / 1e6).toFixed(1) + " MB" : ""), docLink(id, "Open"));
-      if (d) { var dn = link(d.file, "Download"); dn.setAttribute("download", ""); add(dl.lastChild, " · ", dn); }
-      else dl.lastChild.appendChild(tbdP("The document itself.", "small"));
-    }
-    docRow("manual", MANSRC, "the full methodology");
-    docRow("handbook", HBSRC, "scoring criteria, the coded records of every jurisdiction and the market applications");
-    docRow("paper", "Working paper", "Cheng, Xu and Yakout, “Beyond Market Concentration: Measuring Contestability in Digital Markets”, July 2026");
-    doc("Online appendix", "every table of the database and the scoring rules in full", extLink(APPENDIX, "Open"));
-    doc("Complete database", "SQLite" + (D.meta.fullDbBytes ? ", " + (D.meta.fullDbBytes / 1e6).toFixed(1) + " MB" : "") + ", built " + D.meta.built, link(D.meta.dbUrl, "Download"));
-    doc("Data dictionary, citation and update history", null, link("#/data/docs", "Open"));
-    doc("Site repository", null, extLink(REPO, "GitHub"));
-    c6.appendChild(dl);
 
     add(grid, side, main);
     app.appendChild(grid);
@@ -3640,8 +3605,24 @@ window.CI_BOOT = function () {
     host.appendChild(fold("Show the differences", disc.length + " of " + nJ + " jurisdictions and " + dfc.length + " of " + (D.paper.deFactoCompare || []).length + " pairs differ",
       Array.prototype.slice.call(pd.childNodes)));
 
+    /* the project's documents (section 6 of the Methodology until 2026-11-30) */
+    host.appendChild(el("h3", "pane-title", "Technical documentation"));
+    var dl = el("ul", "doc-list");
+    function doc(title, note, action) { dl.appendChild(add(el("li"), el("strong", null, title), note ? el("span", "muted small", " · " + note) : null, action ? " " : null, action)); }
+    function docRow(id, title, note) {
+      var d = docFile(id);
+      doc(title, note + (d ? " · PDF" + (d.pages ? ", " + d.pages + " pages" : "") + ", " + (d.bytes / 1e6).toFixed(1) + " MB" : ""), docLink(id, "Open"));
+      if (d) { var dn = link(d.file, "Download"); dn.setAttribute("download", ""); add(dl.lastChild, " · ", dn); }
+      else dl.lastChild.appendChild(tbdP("The document itself.", "small"));
+    }
+    docRow("manual", MANSRC, "the full methodology");
+    docRow("handbook", HBSRC, "scoring criteria, the coded records of every jurisdiction and the market applications");
+    docRow("paper", "Working paper", "Cheng, Xu and Yakout, “Beyond Market Concentration: Measuring Contestability in Digital Markets”, July 2026");
+    doc("Online appendix", "every table of the database and the scoring rules in full", extLink(APPENDIX, "Open"));
+    host.appendChild(dl);
+
     host.appendChild(el("h3", "pane-title", "Related"));
-    host.appendChild(add(el("p"), link("#/methodology", "Methodology"), " · ", link("#/methodology/docs", "Technical documentation"), " · ", extLink(APPENDIX, "Online appendix"),
+    host.appendChild(add(el("p"), link("#/methodology", "Methodology"), " · ", extLink(APPENDIX, "Online appendix"),
       " · ", extLink(REPO, "Repository on GitHub")));
   }
   function dataPaper(host) {
@@ -3781,6 +3762,7 @@ window.CI_BOOT = function () {
     var qi = h.indexOf("?"), q = qi >= 0 ? h.slice(qi + 1) : "", path = (qi >= 0 ? h.slice(0, qi) : h).replace(/^\//, "");
     var parts = path.split("/"), page = parts[0] || "overview", arg = parts[1] || "";
     if (MOVED[page]) { location.replace(MOVED[page]); return; }
+    if (page === "methodology" && arg === "docs") { location.replace("#/data/docs"); return; }
     if (page === "legal" && !jurByCode[arg.toUpperCase()]) { location.replace("#/data/library"); return; }
     if (page === "jurisdiction" && !jurByCode[arg.toUpperCase()]) { location.replace("#/explore/dejure"); return; }
     closePanel(true);

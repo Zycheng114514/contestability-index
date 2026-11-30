@@ -227,7 +227,6 @@ window.CI_BOOT = function () {
   }
 
   /* ------------------------------------------------------------ header, footer, menu */
-  $("#download-db").href = D.meta.dbUrl;
   // The dataset version is the database build; the observation dates are the periods the scores describe.
   var VERSION = "Database of " + String(D.meta.built || "").replace(/ .*$/, "");
   (function footer() {
@@ -253,7 +252,7 @@ window.CI_BOOT = function () {
                                   "under the terms of their publishers.")]);
     f.appendChild(g);
     var p = el("p", "foot-note");
-    add(p, "Data: ", link(D.meta.dbUrl, "contestability.db"), " (SQLite, built " + D.meta.built + ") · ",
+    add(p, "Data: ", link("#/data/downloads?set=db", "contestability.db"), " (SQLite, built " + D.meta.built + ") · ",
         link("#/data/docs", "Version and observation dates"));
     f.appendChild(p);
   })();
@@ -1578,7 +1577,6 @@ window.CI_BOOT = function () {
     fa.className = "btn btn-outline";
     ft.appendChild(add(el("p"), fa));
     fv.appendChild(rankingList("overall"));
-    fv.appendChild(add(el("p", "chart-foot"), dlButton("contestability_dejure_index.csv", CSV.indexHeader, function () { return CSV.indexRows().filter(function (r) { return r[1] === "jurisdiction"; }); })));
     add(fc, ft, fv);
     w4.appendChild(fc);
     s4.appendChild(w4);
@@ -1694,8 +1692,7 @@ window.CI_BOOT = function () {
       stageHead.appendChild(chartHead(
         "Map of " + measure() + ", " + DJ_DATE,
         "Gray areas have not been assessed.",
-        [helpLink("#/methodology/" + (S.dim === "overall" ? "dejure" : S.dim), "How " + measure() + " is measured"),
-         dlButton("contestability_dejure_" + S.dim + ".csv", CSV.dejureHeader, function () { return CSV.dejureRows(CODES, S.dim); })]));
+        [helpLink("#/methodology/" + (S.dim === "overall" ? "dejure" : S.dim), "How " + measure() + " is measured")]));
       var ms = el("div", "map-stage");
       world = drawWorld({ interactive: true, keyRef: function () { return S.dim; } });
       ms.appendChild(world);
@@ -1708,8 +1705,7 @@ window.CI_BOOT = function () {
       matrixHead.appendChild(chartHead("Every De Jure score: " + nM + " obligation categories × " + nJ + " jurisdictions",
         "Overall and dimension scores are the shaded rows. " +
         "Columns are ordered by " + measure() + ".",
-        [helpLink("#/methodology/dejure", "How a De Jure score is built"),
-         dlButton("contestability_dejure_all_scores.csv", CSV.dejureHeader, function () { return CSV.dejureRows(CODES, "overall"); })]));
+        [helpLink("#/methodology/dejure", "How a De Jure score is built")]));
       matrixHost.appendChild(categoryMatrix(rankedBy(S.dim), { dim: S.dim === "overall" ? null : S.dim, cat: S.cat }));
     }
     function drawAll() {
@@ -1949,8 +1945,7 @@ window.CI_BOOT = function () {
 
       body.appendChild(chartHead("By dimension, " + (S.period === "change" ? DF_BASE + " to " + DF_NOW : PERIOD_LABEL[S.period]),
         S.period === "change" ? "Hollow: " + DF_BASE + ". Filled: " + DF_NOW + "." : "One bar per pair.",
-        [helpLink("#/methodology/defacto", "How a De Facto score is built"),
-         dlButton("contestability_defacto_indices.csv", CSV.indexHeader, function () { return CSV.indexRows().filter(function (r) { return r[0] === "de_facto" && S.units.indexOf(r[2]) >= 0; }); })]));
+        [helpLink("#/methodology/defacto", "How a De Facto score is built")]));
       body.appendChild(seriesKey(S.units.map(function (u) { return { label: unitById[u].name, color: UNIT_COLOR[u], shape: S.period === "change" ? "" : "sq" }; })));
       body.appendChild(pairDimChart(S.units, S.period, function (k) {
         S.dim = k; S.cat = null; draw();
@@ -1960,8 +1955,7 @@ window.CI_BOOT = function () {
 
       body.appendChild(chartHead("Indicator by indicator" + (S.dim === "overall" ? "" : ": " + S.dim + " " + dimById[S.dim].name),
         null,
-        [helpLink("#/methodology/defacto", "How an indicator is scored"),
-         dlButton("contestability_defacto_indicators.csv", CSV.defactoHeader, function () { return CSV.defactoRows(S.units, S.dim); })]));
+        [helpLink("#/methodology/defacto", "How an indicator is scored")]));
       body.appendChild(deFactoKey(S.period));
       body.appendChild(indicatorTable(S.units, S.period, S.dim, S.cat));
       setAddress("/explore/defacto", ["period", "dim", "units", "cat"]);
@@ -2008,8 +2002,7 @@ window.CI_BOOT = function () {
 
     /* grouped bars: overall and the four dimensions */
     host.appendChild(chartHead("Overall index and the four dimensions", "De Jure, " + DJ_DATE + ".",
-      [helpLink("#/methodology/dejure", "How the scores are built"),
-       dlButton("contestability_compare_jurisdictions.csv", CSV.indexHeader, function () { return CSV.indexRows().filter(function (r) { return r[1] === "jurisdiction" && sel.indexOf(r[2]) >= 0; }); })]));
+      [helpLink("#/methodology/dejure", "How the scores are built")]));
     host.appendChild(key);
     var w = 760, lw = 196, bh = 14, gap = 2, gpad = 18, top = 22;
     var gh = sel.length * (bh + gap) - gap, h = top + KEYS.length * (gh + gpad) + 4;
@@ -2032,8 +2025,7 @@ window.CI_BOOT = function () {
     host.appendChild(s);
 
     /* dimension charts: where the selected stand among all the jurisdictions */
-    host.appendChild(chartHead("Each dimension among all " + words(nJ) + " jurisdictions", "Colored: the selected jurisdictions. Gray: the others.",
-      [dlButton("contestability_dejure_all_jurisdictions.csv", CSV.indexHeader, function () { return CSV.indexRows().filter(function (r) { return r[1] === "jurisdiction"; }); })]));
+    host.appendChild(chartHead("Each dimension among all " + words(nJ) + " jurisdictions", "Colored: the selected jurisdictions. Gray: the others."));
     var w2 = 760, lw2 = 196, x0 = lw2 + 10, x1 = w2 - 30, rh = 44, top2 = 22, h2 = top2 + KEYS.length * rh + 4;
     var s2 = svg("svg", { viewBox: "0 0 " + w2 + " " + h2, class: "chart", role: "img", "aria-label": "Position of the selected jurisdictions on each dimension" });
     function X2(v) { return x0 + v * (x1 - x0); }
@@ -2067,8 +2059,7 @@ window.CI_BOOT = function () {
 
     /* category matrix for the selection */
     host.appendChild(chartHead("Category by category", null,
-      [helpLink("#/methodology/framework", "The sixteen obligation categories"),
-       dlButton("contestability_compare_categories.csv", CSV.dejureHeader, function () { return CSV.dejureRows(sel, "overall"); })]));
+      [helpLink("#/methodology/framework", "The sixteen obligation categories")]));
     host.appendChild(categoryMatrix(sel));
   }
 
@@ -2077,8 +2068,7 @@ window.CI_BOOT = function () {
     var sel = S.units.slice();
     host.appendChild(el("p", "small muted", DF_BASE + " is before the Digital Markets Act's obligations applied (March 2024); " + DF_NOW + " is the latest observation."));
     host.appendChild(chartHead("Before and after: De Facto index and dimensions", "Hollow: " + DF_BASE + ". Filled: " + DF_NOW + ".",
-      [helpLink("#/methodology/defacto", "How a De Facto score is built"),
-       dlButton("contestability_compare_markets.csv", CSV.indexHeader, function () { return CSV.indexRows().filter(function (r) { return r[0] === "de_facto" && sel.indexOf(r[2]) >= 0; }); })]));
+      [helpLink("#/methodology/defacto", "How a De Facto score is built")]));
     host.appendChild(seriesKey(sel.map(function (u) { return { label: unitById[u].name, color: UNIT_COLOR[u] }; })));
     host.appendChild(pairDimChart(sel, "change", function (k, u) {
       S.dim = k; S.period = "change";
@@ -2086,8 +2076,7 @@ window.CI_BOOT = function () {
       go(exploreHref("defacto"));
     }));
     host.appendChild(chartHead("Mechanism comparison", "The same sixteen indicators for each pair, " + DF_BASE + " and " + DF_NOW + ".",
-      [helpLink("#/methodology/framework", "The sixteen mechanisms"),
-       dlButton("contestability_compare_market_indicators.csv", CSV.defactoHeader, function () { return CSV.defactoRows(sel, "overall"); })]));
+      [helpLink("#/methodology/framework", "The sixteen mechanisms")]));
     host.appendChild(deFactoKey("change"));
     host.appendChild(indicatorTable(sel, "change", "overall", S.cat));
   }
@@ -2185,21 +2174,12 @@ window.CI_BOOT = function () {
     });
     host.appendChild(chartHead(S.unit === "all" ? "Law against market: the three pairs" : "Law against market: " + unitById[S.unit].name + ", overall and by dimension",
       "The gap is De Jure minus De Facto.",
-      [helpLink("#/methodology/limits", "How to read the gap"),
-       dlButton("contestability_law_vs_market.csv", CSV.gapHeader, function () { return CSV.gapRows().filter(function (r) { return units.indexOf(r[0]) >= 0; }); })]));
+      [helpLink("#/methodology/limits", "How to read the gap")]));
     host.appendChild(seriesKey(keyItems));
     host.appendChild(pairedBars(groups));
 
     /* gap breakdown by dimension, as a table whose cells lead on */
-    host.appendChild(chartHead("Gap breakdown by dimension", "De Jure minus De Facto, " + DF_NOW + ".",
-      [dlButton("contestability_gap_by_dimension.csv", ["unit_id", "pair", "measure", "de_jure_market_level", "de_facto", "gap_de_jure_minus_de_facto"], function () {
-        var out = [];
-        units.forEach(function (u) { KEYS.forEach(function (k) {
-          var a = mVal("de_jure", u, "current", k), b = mVal("de_facto", u, "current", k);
-          out.push([u, unitById[u].name, k, a, b, a !== null && b !== null ? a - b : ""]);
-        }); });
-        return out;
-      })]));
+    host.appendChild(chartHead("Gap breakdown by dimension", "De Jure minus De Facto, " + DF_NOW + "."));
     var t = el("table", "plain gap-table"), hr = el("tr");
     ["Pair", "Overall"].concat(DIMS.map(function (d) { return d + " " + DIM_SHORT[d]; })).forEach(function (x, i) { hr.appendChild(el("th", i ? "num" : null, x)); });
     t.appendChild(hr);
@@ -2241,20 +2221,7 @@ window.CI_BOOT = function () {
     } else {
       mg.appendChild(chartHead("Gap breakdown by mechanism: " + unitById[S.unit].name,
         "Square: the law for this market, " + DJ_DATE + ". Circles: the market, " + DF_BASE + " (hollow) and " + DF_NOW + " (filled).",
-        [helpLink("#/methodology/framework", "The sixteen mechanisms"),
-         dlButton("contestability_law_vs_market_mechanisms.csv",
-           ["record_id_law", "record_id_market", "unit_id", "pair", "dimension", "category_code", "category", "indicator", "de_jure_market_" + (D.periods["de_jure|market|current"] || {}).observed,
-            "de_facto_status", "de_facto_" + (D.periods["de_facto|market|baseline"] || {}).observed, "de_facto_" + (D.periods["de_facto|market|current"] || {}).observed, "gap"],
-           function () {
-             var u = S.unit;
-             return D.mechanisms.map(function (m) {
-               var it = D.deFacto.items.filter(function (x) { return x.unit === u && x.mechanism === m.id; })[0];
-               var dj = D.markets.deJure.filter(function (x) { return x.unit === u && x.mechanism === m.id && x.period === "current"; })[0];
-               var sc = it && it.status === "scored";
-               return [recordId("djm", u, m, "current"), recordId("df", u, m, "current"), u, unitById[u].name, m.dimension, m.code, m.name, m.indicator, dj ? dj.score : "",
-                       it ? it.status : "", sc ? it.pre : "", sc ? it.post : "", sc && dj ? dj.score - it.post : ""];
-             });
-           })]));
+        [helpLink("#/methodology/framework", "The sixteen mechanisms")]));
       mg.appendChild(mechGapChart(S.unit));
     }
     host.appendChild(mg);
@@ -2393,8 +2360,6 @@ window.CI_BOOT = function () {
     var ov = el("div", "card");
     targets.overall = ov;
     ov.appendChild(el("h2", null, j.name + " Overall Score, " + DJ_DATE));
-    ov.appendChild(add(el("p", "chart-foot top"), dlButton("contestability_dejure_" + code + ".csv", CSV.dejureHeader, function () { return CSV.dejureRows([code], "overall"); },
-      "Download " + j.name + "'s scores (CSV)")));
     var og = el("div", "overall"), ol = el("div");
     ol.appendChild(el("p", "box-label", "De Jure index"));
     ol.appendChild(scoreBox(v));
@@ -3072,18 +3037,15 @@ window.CI_BOOT = function () {
       takeaway: [ins.top.text],
       featured: function (c) {
         c.appendChild(chartHead("De Jure index, " + words(nJ) + " jurisdictions, " + DJ_DATE, null,
-          [helpLink("#/methodology/dejure", "How the De Jure index is built"),
-           dlButton("contestability_dejure_index.csv", CSV.indexHeader, function () { return CSV.indexRows().filter(function (r) { return r[1] === "jurisdiction"; }); })]));
+          [helpLink("#/methodology/dejure", "How the De Jure index is built")]));
         c.appendChild(rankingList("overall"));
       },
       interpretation: [ins.spread.text, ins.prevalence.text,
         "Qualifications: a De Jure score records the law as written. It does not record compliance or market outcomes, and the dimensions are weighted equally. " + ins.precision.text],
       additional: function (c) {
-        c.appendChild(chartHead("Where the jurisdictions differ: every jurisdiction on each dimension", "One dot per score; the lowest and highest are named.",
-          [dlButton("contestability_dejure_index.csv", CSV.indexHeader, function () { return CSV.indexRows().filter(function (r) { return r[1] === "jurisdiction"; }); })]));
+        c.appendChild(chartHead("Where the jurisdictions differ: every jurisdiction on each dimension", "One dot per score; the lowest and highest are named."));
         c.appendChild(dimSpread());
-        c.appendChild(chartHead("How common is each obligation?", "The " + words(nJ) + " jurisdictions split by their score on each category.",
-          [dlButton("contestability_dejure_categories.csv", CSV.dejureHeader, function () { return CSV.dejureRows(CODES, "overall"); })]));
+        c.appendChild(chartHead("How common is each obligation?", "The " + words(nJ) + " jurisdictions split by their score on each category."));
         c.appendChild(prevalenceChart(true, false));
         if (jurByCode.JP) {
           var jn = counts("JP"), jv = val("JP", "overall");
@@ -3131,8 +3093,7 @@ window.CI_BOOT = function () {
       takeaway: [ins.change.text],
       featured: function (c) {
         c.appendChild(chartHead("De Facto index, " + DF_BASE + " and " + DF_NOW, "One line per gatekeeper–market pair.",
-          [helpLink("#/methodology/defacto", "How the De Facto index is built"),
-           dlButton("contestability_defacto_index.csv", CSV.indexHeader, function () { return CSV.indexRows().filter(function (r) { return r[0] === "de_facto"; }); })]));
+          [helpLink("#/methodology/defacto", "How the De Facto index is built")]));
         c.appendChild(seriesKey(UNITS.map(function (u) { return { label: unitById[u].name, color: UNIT_COLOR[u] }; })));
         c.appendChild(slopeChart("overall"));
       },
@@ -3141,8 +3102,7 @@ window.CI_BOOT = function () {
         "Indicators with too little evidence are recorded as Missing and left out of the index rather than counted as zero, so each index rests on the indicators that could be scored: " +
         listText(UNITS.map(function (u) { return scoredOf(mIdx("de_facto", u, "current")) + " for " + unitById[u].name; })) + "."],
       additional: function (c) {
-        c.appendChild(chartHead("By dimension", "Hollow: " + DF_BASE + ". Filled: " + DF_NOW + ".",
-          [dlButton("contestability_defacto_index.csv", CSV.indexHeader, function () { return CSV.indexRows().filter(function (r) { return r[0] === "de_facto"; }); })]));
+        c.appendChild(chartHead("By dimension", "Hollow: " + DF_BASE + ". Filled: " + DF_NOW + "."));
         c.appendChild(seriesKey(UNITS.map(function (u) { return { label: unitById[u].name, color: UNIT_COLOR[u] }; })));
         // a row opens the De Facto view on the change between the two dates, at that dimension, with the three pairs
         c.appendChild(pairDimChart(UNITS, "change", function (k) { S.dim = k; S.period = "change"; S.units = UNITS.slice(); S.cat = null; go(exploreHref("defacto")); }, true));
@@ -3188,7 +3148,7 @@ window.CI_BOOT = function () {
       takeaway: [ins.gap.text],
       featured: function (c) {
         c.appendChild(chartHead("Law against market in the three pairs, " + DF_NOW, "Dark bar: De Jure at market level. Colored bar: De Facto. Tick: De Facto in " + DF_BASE + ".",
-          [helpLink("#/methodology/limits", "How to read the gap"), dlButton("contestability_law_vs_market.csv", CSV.gapHeader, CSV.gapRows)]));
+          [helpLink("#/methodology/limits", "How to read the gap")]));
         c.appendChild(pairedBars(UNITS.map(function (u) { return { u: u, k: "overall", label: unitById[u].name, click: function () { go("#/explore/compare?type=gap&unit=" + u); } }; })));
       },
       interpretation: [
@@ -3206,12 +3166,10 @@ window.CI_BOOT = function () {
           (tied.length ? words(nU) + " pairs score the same on " + listText(tied.map(function (l) { return l.d + " (" + num(l.v) + ")"; })) : "") + "."));
         c.appendChild(okP("Google Play takes its market-level De Jure score from the app-distribution record, because the same obligations bind both app stores; " +
           "it has no De Jure record for " + DF_BASE + "."));
-        c.appendChild(chartHead("De Facto by dimension for the three pairs, " + DF_NOW, null,
-          [dlButton("contestability_defacto_index.csv", CSV.indexHeader, function () { return CSV.indexRows().filter(function (r) { return r[0] === "de_facto"; }); })]));
+        c.appendChild(chartHead("De Facto by dimension for the three pairs, " + DF_NOW, null));
         c.appendChild(seriesKey(UNITS.map(function (u) { return { label: unitById[u].name, color: UNIT_COLOR[u], shape: "sq" }; })));
         c.appendChild(pairDims());
-        c.appendChild(chartHead("Law and market over time", "Squares: De Jure at market level. Circles: De Facto. Hollow: " + DF_BASE + ". Filled: latest.",
-          [dlButton("contestability_law_vs_market.csv", CSV.gapHeader, CSV.gapRows)]));
+        c.appendChild(chartHead("Law and market over time", "Squares: De Jure at market level. Circles: De Facto. Hollow: " + DF_BASE + ". Filled: latest."));
         c.appendChild(lawMarketRows(UNITS, ["overall"]));
       },
       data: [["#/explore/compare?type=gap", "De Jure vs. De Facto", "Paired bars and the gap breakdown by dimension and by mechanism."],

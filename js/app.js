@@ -2553,13 +2553,13 @@ window.CI_BOOT = function () {
           link("#/methodology/ind-" + m.code, "How it was scored for each pair →"))));
     f.appendChild(add(el("tr"), el("th", null, "Scoring rules"),
       add(el("td"), link("#/methodology/dejure", "De Jure: Existence, Scope, Enforceability →"), " · ", link("#/methodology/defacto", "De Facto: 0 / ½ / 1, Missing, Not Applicable →"))));
+    /* the plan's "View associated data" action: one row of the table (two buttons under every category until 2026-11-30) */
+    var a1 = link("#/explore/dejure?dim=" + m.dimension + "&cat=" + m.id, "De Jure →");
+    var a2 = link("#/explore/defacto?period=change&dim=" + m.dimension + "&cat=" + m.id, "De Facto →");
+    a1.setAttribute("aria-label", "View associated data: De Jure, " + m.name);
+    a2.setAttribute("aria-label", "View associated data: De Facto, " + m.indicator);
+    f.appendChild(add(el("tr"), el("th", null, "Associated data"), add(el("td"), a1, " · ", a2)));
     b.appendChild(f);
-    var act = el("p", "entry-actions");
-    var a1 = link("#/explore/dejure?dim=" + m.dimension + "&cat=" + m.id, "View associated data: De Jure →");
-    var a2 = link("#/explore/defacto?period=change&dim=" + m.dimension + "&cat=" + m.id, "View associated data: De Facto →");
-    a1.className = a2.className = "btn btn-outline btn-sm";
-    add(act, a1, a2);
-    b.appendChild(act);
     return d;
   }
 

@@ -2873,8 +2873,6 @@ window.CI_BOOT = function () {
       ap("var_applicability"), ap("var_observation"), ap("var_weight")]));
     h(c4, "Indicator by indicator");
     c4.appendChild(okP("Expand an indicator for what it observes and how it was scored for each gatekeeper–market pair. The rationale is the coded record; open it for the full text and its sources."));
-    c4.appendChild(add(el("p", "chart-foot top"), dlButton("contestability_definitions.csv", ["category_id", "category_code", "dimension", "dimension_name", "category", "mechanism_description", "de_facto_indicator"],
-      function () { return D.mechanisms.map(function (m) { return [m.id, m.code, m.dimension, dimById[m.dimension].name, m.name, m.description, m.indicator]; }); }, "Download the definitions (CSV)")));
     D.dimensions.forEach(function (d) {
       c4.appendChild(el("p", "ind-dim", d.id + " · " + d.name));
       D.mechanisms.filter(function (m) { return m.dimension === d.id; }).forEach(function (m) {
@@ -2937,7 +2935,6 @@ window.CI_BOOT = function () {
     }
     h(c5, "Coding judgment and validation");
     add(c5, ap("lim_judgment"));
-    c5.appendChild(tbdP("Validation of the measurement (for example agreement between coders and robustness of the rankings to the weighting) will be reported here."));
 
     /* ---- 6. Technical Documentation */
     var c6 = sec("docs", "6. Technical Documentation");

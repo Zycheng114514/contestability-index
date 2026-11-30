@@ -3197,7 +3197,7 @@ window.CI_BOOT = function () {
       b.addEventListener("click", function () { go("#/data/" + x[0]); });
       tabs.appendChild(b);
     });
-    var body = el("div");
+    var body = el("div", "data-pane data-" + sec);
     add(w, tabs, body);
     s.appendChild(w);
     app.appendChild(s);
@@ -3524,6 +3524,7 @@ window.CI_BOOT = function () {
       });
       hitsNow = hits;
       count.textContent = hits.length + " of " + recs.length + " records" + (F.dim || F.cat ? ". Records not tied to an obligation category (full texts, some instruments) are left out by a dimension or category filter." : ".");
+      count.hidden = hits.length === recs.length;      // unfiltered, the heading already gives the number
       list.textContent = "";
       hits.slice(0, shown).forEach(function (r) {
         var c = el("div", "lib-rec"), hd = el("div", "lib-head");
@@ -3607,18 +3608,28 @@ window.CI_BOOT = function () {
 
     /* the project's documents (section 6 of the Methodology until 2026-11-30) */
     host.appendChild(el("h3", "pane-title", "Technical documentation"));
-    var dl = el("ul", "doc-list");
-    function doc(title, note, action) { dl.appendChild(add(el("li"), el("strong", null, title), note ? el("span", "muted small", " · " + note) : null, action ? " " : null, action)); }
+    var dl = el("div", "dset-list doc-rows");
+    function doc(title, note, actions) {
+      var row = el("div", "dset-row"), txt = el("div", "dset-txt"), acts = el("div", "dset-acts");
+      add(txt, el("b", null, title), note ? el("span", null, cap(note)) : null);
+      actions.forEach(function (a) { if (a) acts.appendChild(a); });
+      add(row, txt, acts);
+      dl.appendChild(row);
+      return row;
+    }
     function docRow(id, title, note) {
-      var d = docFile(id);
-      doc(title, note + (d ? " · PDF" + (d.pages ? ", " + d.pages + " pages" : "") + ", " + (d.bytes / 1e6).toFixed(1) + " MB" : ""), docLink(id, "Open"));
-      if (d) { var dn = link(d.file, "Download"); dn.setAttribute("download", ""); add(dl.lastChild, " · ", dn); }
-      else dl.lastChild.appendChild(tbdP("The document itself.", "small"));
+      var d = docFile(id), open = docLink(id, "Open"), dn = null;
+      if (open) open.className = "btn btn-outline btn-sm";
+      if (d) { dn = link(d.file, "Download"); dn.setAttribute("download", ""); dn.className = "btn btn-fill btn-sm"; }
+      var row = doc(title, note + (d ? " · PDF" + (d.pages ? ", " + d.pages + " pages" : "") + ", " + (d.bytes / 1e6).toFixed(1) + " MB" : ""), [open, dn]);
+      if (!d) row.firstChild.appendChild(tbdP("The document itself.", "small"));
     }
     docRow("manual", MANSRC, "the full methodology");
     docRow("handbook", HBSRC, "scoring criteria, the coded records of every jurisdiction and the market applications");
     docRow("paper", "Working paper", "Cheng, Xu and Yakout, “Beyond Market Concentration: Measuring Contestability in Digital Markets”, July 2026");
-    doc("Online appendix", "every table of the database and the scoring rules in full", extLink(APPENDIX, "Open"));
+    var apx = extLink(APPENDIX, "Open");
+    apx.className = "btn btn-outline btn-sm";
+    doc("Online appendix", "every table of the database and the scoring rules in full", [apx]);
     host.appendChild(dl);
 
     host.appendChild(el("h3", "pane-title", "Related"));

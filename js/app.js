@@ -3384,8 +3384,6 @@ window.CI_BOOT = function () {
      ["De Facto indicator records", String(D.deFacto.items.length * 2)], ["Legal instruments", String(nInst)], ["Full legal texts", String(D.documents.length)],
      ["Verbatim provisions", String(D.meta.extractCount)]].forEach(function (x) { t.appendChild(add(el("tr"), el("th", null, x[0]), el("td", null, x[1]))); });
     host.appendChild(t);
-    host.appendChild(add(el("p", "small"), "The ", extLink(APPENDIX + "database.html", "online appendix"), " lets you browse every table without downloading. Scores are in the table “assessments”; " +
-      "its key columns (layer, level, jurisdiction, unit_id, period, mechanism_id) are the parts of the record identifier."));
   }
 
   /* ---------------------------------------------------------- source and evidence library */

@@ -500,7 +500,9 @@ window.CI_BOOT = function () {
     aggRow("overall", "Overall index", "overall-row");
     D.dimensions.forEach(function (d) {
       var sep = el("tr", "dim-sep" + (opts.dim === d.id ? " on" : "")), td = el("td");
-      add(td, d.id + " · " + d.name + " ", link("#/methodology/" + d.id, "How it is measured"));
+      var dl = link("#/methodology/" + d.id, d.id + " · " + d.name);
+      dl.title = "How this dimension is measured";
+      td.appendChild(dl);
       td.colSpan = order.length + 1;
       sep.appendChild(td);
       tb.appendChild(sep);
@@ -1678,7 +1680,11 @@ window.CI_BOOT = function () {
     function drawStage() {
       stageHead.textContent = "";
       stage.textContent = "";
-      stageHead.appendChild(chartHead(cap(measure()) + ", " + DJ_DATE));
+      var n = DIMS.indexOf(S.dim), sh = el("div", "stage-head"), st = el("div"), when = el("div", "stage-when");
+      add(st, el("p", "stage-eyebrow", n < 0 ? "De Jure · All four dimensions" : "De Jure · Dimension " + (n + 1)),
+          el("h3", null, n < 0 ? "Overall index score" : dimById[S.dim].name));
+      add(when, el("span", null, "Law in force"), el("b", null, DJ_DATE));
+      stageHead.appendChild(add(sh, st, when));
       var ms = el("div", "map-stage");
       world = drawWorld({ interactive: true, keyRef: function () { return S.dim; } });
       ms.appendChild(world);
@@ -1813,7 +1819,9 @@ window.CI_BOOT = function () {
     D.dimensions.forEach(function (d) {
       if (dim && dim !== "overall" && dim !== d.id) return;
       var sep = el("tr", "dim-sep"), td = el("td");
-      add(td, d.id + " · " + d.name + " ", link("#/methodology/" + d.id, "How it is measured"));
+      var dl = link("#/methodology/" + d.id, d.id + " · " + d.name);
+      dl.title = "How this dimension is measured";
+      td.appendChild(dl);
       td.colSpan = units.length + 1;
       sep.appendChild(td);
       tb.appendChild(sep);

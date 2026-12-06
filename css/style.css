@@ -597,6 +597,12 @@ blockquote.translation { border-left-color: var(--soft); }
 .stage { margin-bottom: 8px; }
 .rankpane { padding-top: 6px; }
 .rankpane .map-stage { border: 1px solid var(--rule-soft); }
+.stage-head { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 8px 24px; margin-top: 8px; padding: 14px 18px 13px; background: var(--band-2); border: 1px solid var(--rule-soft); border-bottom: 0; }
+.stage-eyebrow, .stage-when span { margin: 0 0 5px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); }
+.stage-head h3 { margin: 0; font-weight: 400; font-size: 1.55rem; line-height: 1.2; letter-spacing: -0.01em; }
+.stage-when { text-align: right; }
+.stage-when span { display: block; }
+.stage-when b { font-weight: 400; font-size: 1.05rem; line-height: 1.2; }
 .jur-chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px; margin-top: 4px; }
 .jur-chip { display: flex; align-items: center; justify-content: space-between; gap: 8px; border: 1px solid var(--rule-soft); border-radius: 4px; padding: 4px 6px 4px 4px; background: #fff; }
 .jur-chip a { display: flex; align-items: center; gap: 8px; text-decoration: none; color: var(--ink); min-width: 0; font-size: 0.88rem; }
@@ -615,7 +621,8 @@ table.heat tr.overall-row th.agg { color: var(--ink); }
 .aggcell { display: block; width: 40px; height: 22px; line-height: 22px; border-radius: 2px; text-align: center; font-size: 0.72rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .aggcell.wide { width: 100%; min-width: 48px; }
 .aggtext { display: block; text-align: center; font-size: 0.76rem; font-weight: 700; color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
-table.heat tr.dim-sep td a { margin-left: 8px; font-size: 0.7rem; font-weight: 500; letter-spacing: 0; text-transform: none; }
+table.heat tr.dim-sep td a { color: inherit; text-decoration: underline; text-decoration-color: var(--rule); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+table.heat tr.dim-sep td a:hover { color: var(--accent); text-decoration-color: currentColor; }
 table.heat tr.dim-sep.on td { color: var(--accent); }
 table.heat tr.in-dim th.mech, table.heat tr.agg-row.on th.agg { background: var(--wash); }
 table.heat tr.cat-on th.mech { background: #fff1d6; outline: 2px solid #efcd8e; }

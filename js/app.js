@@ -837,7 +837,7 @@ window.CI_BOOT = function () {
   }
   function pFoot(p, lines) {
     var f = el("footer", "pfoot");
-    lines.forEach(function (t) { if (t) f.appendChild(el("p", null, t)); });
+    lines.forEach(function (t) { if (t) f.appendChild(el("p", /^Keys:|^Esc /.test(t) ? "keys" : null, t)); });
     p.appendChild(f);
   }
 
@@ -1598,7 +1598,8 @@ window.CI_BOOT = function () {
     head(w4, "Featured data", "De Jure index of the " + words(nJ) + " jurisdictions");
     var fc = el("div", "kp"), ft = el("div"), fv = el("div", "viz");
     ft.appendChild(okP("Each bar is one jurisdiction's De Jure index in " + DJ_DATE + ": the mean of its " + words(nD) + " dimension scores, from 0 (no obligation category in the law) to 1 " +
-      "(all " + words(nM) + " required in full). A score records the law as written, not compliance or market outcomes. Hover over a bar for the dimensions; click it for the profile."));
+      "(all " + words(nM) + " required in full). A score records the law as written, not compliance or market outcomes. " +
+      (phone() ? "Select a bar for the profile." : "Hover over a bar for the dimensions; click it for the profile.")));
     var fa = link("#/explore/dejure?dim=overall", "Open in Explore Data →");
     fa.className = "btn btn-outline";
     ft.appendChild(add(el("p"), fa));
@@ -1656,7 +1657,7 @@ window.CI_BOOT = function () {
       sub.appendChild(c);
     });
     subBand.appendChild(sub);
-    bar.appendChild(subBand);
+    if ((tools || []).filter(Boolean).length) bar.appendChild(subBand);
     return bar;
   }
   function dimSelect(onChange, allLabel) {
@@ -1668,9 +1669,167 @@ window.CI_BOOT = function () {
     return sel;
   }
 
+  /* ---------------------------------------------------------- phone layout (720px and below)
+     On a phone the Explore pages and the profile are lists: no map, and no table wider than the screen. render() runs
+     again when the width crosses the line. */
+  var PHONE_MQ = window.matchMedia("(max-width: 720px)");
+  function phone() { return PHONE_MQ.matches; }
+  // The category scores of one jurisdiction as rows; a row opens the record. key: "overall" or a dimension.
+  function phoneCatRows(code, key) {
+    var box = el("div", "ph-cats");
+    D.dimensions.forEach(function (d) {
+      if (key !== "overall" && key !== d.id) return;
+      if (key === "overall") box.appendChild(add(el("div", "ph-dimhead"), el("span", null, d.id + " · " + d.name), paint(el("b", null, num(val(code, d.id))), val(code, d.id))));
+      D.mechanisms.filter(function (m) { return m.dimension === d.id; }).forEach(function (m) {
+        var c = cellOf(m.id, code), b = el("button", "ph-cat opens-panel");
+        b.type = "button";
+        b.setAttribute("aria-label", m.name + ", " + jurName[code] + ", score " + c.score + (c.pipeline ? ", announced, not yet in force" : "") + ". Opens the detail.");
+        add(b, el("span", "n", m.id + "."), el("span", "nm", m.name), c.pipeline ? el("span", "pip") : el("span"), paint(el("span", "pill-inline", glyph(c.score)), c.score));
+        b.addEventListener("click", function () { openCell(m.id, code); });
+        box.appendChild(b);
+      });
+    });
+    return box;
+  }
+  // A bar from 0 to 1 filled to v in the colour of the score.
+  function phoneBar(v, color) {
+    var trk = el("span", "trk"), f = el("span", "fill");
+    f.style.width = (Math.max(0, v || 0) * 100).toFixed(1) + "%";
+    f.style.background = color || scoreColor(v);
+    trk.appendChild(f);
+    return trk;
+  }
+  // A titled group of bars: one row per item with a dot, a label, a bar from 0 to 1 and the value.
+  // item: { label, color, v, text (in place of the value), tick (a second value marked on the bar), click }
+  function phoneBarGroup(title, items, note) {
+    var g = el("div", "ph-group");
+    g.appendChild(add(el("div", "ph-gtitle"), el("span", null, title), note ? el("b", null, note) : null));
+    items.forEach(function (it) {
+      var row = el(it.click ? "button" : "div", "ph-bar"), dot = el("i", "dot"), trk = phoneBar(it.v, it.color);
+      if (it.click) { row.type = "button"; row.addEventListener("click", it.click); }
+      dot.style.background = it.color;
+      if (it.tick !== null && it.tick !== undefined) { var t = el("span", "tick"); t.style.left = "calc(" + (it.tick * 100).toFixed(1) + "% - 1px)"; trk.appendChild(t); }
+      add(row, dot, el("span", "nm", it.label), trk, el("b", "sc", it.text || (it.v === null || it.v === undefined ? "—" : num(it.v))));
+      g.appendChild(row);
+    });
+    return g;
+  }
+  // The score of one De Facto indicator as it is drawn in the tables, but not a button (the row around it is).
+  function phoneIndChip(it, period) {
+    if (it.status !== "scored") return el("span", "ind sample " + (it.status === "missing" ? "miss" : "na"), it.status === "missing" ? "M" : "n/a");
+    var c = el("span", "ind sample" + (period === "change" ? "" : " one"));
+    if (period === "change") add(c, paint(el("span", "h", glyph(it.pre)), it.pre), paint(el("span", "h", glyph(it.post)), it.post));
+    else { var v = period === "baseline" ? it.pre : it.post; c.appendChild(paint(el("span", "h", glyph(v)), v)); }
+    var conf = CONF[it.confidence];
+    if (conf) { var cb = el("span", "conf"); cb.style.width = conf[0] + "%"; c.appendChild(cb); }
+    return c;
+  }
+  function phoneDelta(it) {
+    if (it.status !== "scored") return el("span", "code");
+    return el("span", "code" + (it.delta > 0 ? " up" : ""), it.delta === 0 ? "=" : (it.delta > 0 ? "+" : "−") + glyph(Math.abs(it.delta)));
+  }
+  // De Facto on a phone: the pairs as rows; a row opens that pair's indicators, dimension by dimension.
+  var phUnit = null, phJump = false;
+  function deFactoPhone(body, redraw) {
+    var list = el("div", "ph-rank");
+    function shown(u, k) {
+      var a = mVal("de_facto", u, "baseline", k), b = mVal("de_facto", u, "current", k);
+      return S.period === "change" ? num(a) + " → " + num(b) : num(S.period === "baseline" ? a : b);
+    }
+    UNITS.forEach(function (u) {
+      var unit = unitById[u], open = phUnit === u, item = el("div", "ph-item" + (open ? " open" : "")), row = el("button", "ph-row pair"), dot = el("i", "dot");
+      row.type = "button";
+      row.setAttribute("aria-expanded", open ? "true" : "false");
+      dot.style.background = UNIT_COLOR[u];
+      add(row, dot, add(el("span", "nm"), unit.name, el("small", null, unit.market + " · " + unit.gatekeeper)), el("b", "sc", shown(u, S.dim)), el("i", "chev"));
+      row.addEventListener("click", function () { phUnit = open ? null : u; phJump = !open; redraw(); });
+      item.appendChild(row);
+      // the pair just opened is brought back to the top of the screen: closing the one above it moved it
+      if (open && phJump) { phJump = false; setTimeout(function () { window.scrollBy({ top: item.getBoundingClientRect().top - 70, behavior: "smooth" }); }, 30); }
+      if (open) {
+        var det = el("div", "ph-detail"), post = mIdx("de_facto", u, "current"), e = effOf(u, "current"), facts = el("div", "mfacts");
+        var items = D.deFacto.items.filter(function (x) { return x.unit === u; });
+        [["Indicators scored", scoredOf(post)], ["Missing (not zero)", String(items.filter(function (x) { return x.status === "missing"; }).length)],
+         ["Not applicable (not zero)", String(items.filter(function (x) { return x.status === "not_applicable"; }).length)],
+         ["De Jure, market level, " + DJ_DATE, e ? num(e.deJure) : "—"], ["Gap, De Jure minus De Facto", e ? num(e.gap) : "—"]]
+          .forEach(function (x) { add(facts, el("span", null, x[0]), el("b", null, x[1])); });
+        det.appendChild(facts);
+        D.dimensions.forEach(function (d) {
+          if (S.dim !== "overall" && S.dim !== d.id) return;
+          det.appendChild(add(el("div", "ph-dimhead"), el("span", null, d.id + " · " + d.name), el("b", "plain", shown(u, d.id))));
+          D.mechanisms.filter(function (m) { return m.dimension === d.id; }).forEach(function (m) {
+            var it = items.filter(function (x) { return x.mechanism === m.id; })[0];
+            if (!it) return;
+            var b = el("button", "ph-cat ph-ind opens-panel");
+            b.type = "button";
+            add(b, el("span", "n", m.code), el("span", "nm", m.indicator), phoneIndChip(it, S.period), S.period === "change" ? phoneDelta(it) : el("span"));
+            b.addEventListener("click", function () { openIndicator(u, m.id); });
+            det.appendChild(b);
+          });
+        });
+        det.appendChild(add(el("p", "ph-more"), link("#/explore/compare?type=gap&unit=" + u, "Law against market for this pair →")));
+        item.appendChild(det);
+      }
+      list.appendChild(item);
+    });
+    add(body, el("p", "ph-hint", "Select a pair to see its indicators."), list, deFactoKey(S.period));
+  }
+  // De Jure on a phone: the jurisdictions ranked on the measure chosen. A row opens that jurisdiction's category scores.
+  var phOpen = null;
+  function pageDeJurePhone(app) {
+    app.appendChild(exploreBar("dejure", []));
+    var page = el("div", "ph-page"), chips = el("div", "chips ph-chips"), headHost = el("div"), list = el("div", "ph-rank"), chipOf = {};
+    chips.setAttribute("role", "group");
+    chips.setAttribute("aria-label", "Overall index or one dimension");
+    KEYS.forEach(function (k) {
+      var b = el("button", "chip", k === "overall" ? "Overall" : k + " " + DIM_SHORT[k]);
+      b.type = "button";
+      b.addEventListener("click", function () { S.dim = k; S.cat = null; draw(); });
+      chipOf[k] = b;
+      chips.appendChild(b);
+    });
+    function draw(scrollTo) {
+      KEYS.forEach(function (k) { chipOf[k].setAttribute("aria-pressed", k === S.dim ? "true" : "false"); });
+      headHost.textContent = "";
+      list.textContent = "";
+      headHost.appendChild(deJureHead());
+      matrixOrder = rankedBy(S.dim);
+      matrixOrder.forEach(function (code) {
+        var v = val(code, S.dim), open = phOpen === code, item = el("div", "ph-item" + (open ? " open" : "")), row = el("button", "ph-row");
+        row.type = "button";
+        row.setAttribute("aria-expanded", open ? "true" : "false");
+        add(row, el("span", "rk", String(rankOf(code, S.dim))), el("span", "nm", jurName[code]), phoneBar(v), el("b", "sc", num(v)), el("i", "chev"));
+        row.addEventListener("click", function () { phOpen = open ? null : code; draw(open ? null : code); });
+        item.appendChild(row);
+        if (open) {
+          var det = el("div", "ph-detail");
+          if (code === "EU" || code === "DE") det.appendChild(el("p", "ph-note", "Germany carries its own score; the other 26 EU member states carry the EU score."));
+          add(det, phoneCatRows(code, S.dim), add(el("p", "ph-more"), link("#/jurisdiction/" + code, "Open the " + jurName[code] + " profile →")));
+          item.appendChild(det);
+        }
+        list.appendChild(item);
+        if (scrollTo === code) setTimeout(function () { var r = item.getBoundingClientRect(); if (r.top < 60 || r.top > window.innerHeight * 0.6) window.scrollBy({ top: r.top - 70, behavior: "smooth" }); }, 30);
+      });
+      setAddress("/explore/dejure", ["dim", "cat"]);
+    }
+    add(page, chips, headHost, el("p", "ph-hint", "Select a jurisdiction to see its category scores."), list, scoreKey(true),
+        add(el("p", "ph-more"), link("#/methodology/framework", "How the dimensions are defined →")));
+    app.appendChild(page);
+    draw();
+  }
+
   /* ---------------------------------------------------------- De Jure */
+  // The heading over the De Jure scores: the layer and the dimension, its name, and the date of the law.
+  function deJureHead() {
+    var n = DIMS.indexOf(S.dim), sh = el("div", "stage-head"), st = el("div"), when = el("div", "stage-when");
+    add(st, el("p", "stage-eyebrow", n < 0 ? "De Jure · All four dimensions" : "De Jure · Dimension " + (n + 1)),
+        el("h3", null, n < 0 ? "Overall index score" : dimById[S.dim].name));
+    add(when, el("span", null, "Law in force"), el("b", null, DJ_DATE));
+    return add(sh, st, when);
+  }
   function pageDeJure(app) {
     document.title = "Explore Data: De Jure · The Contestability Index";
+    if (phone()) { pageDeJurePhone(app); return; }
     app.appendChild(exploreBar("dejure", [["View", segmented([["map", "Map"]], "map", function () {}, "View")]]));
 
     var grid = el("div", "explore-grid"), list = el("div", "dimlist"), pane = el("div", "rankpane");
@@ -1702,11 +1861,7 @@ window.CI_BOOT = function () {
     function drawStage() {
       stageHead.textContent = "";
       stage.textContent = "";
-      var n = DIMS.indexOf(S.dim), sh = el("div", "stage-head"), st = el("div"), when = el("div", "stage-when");
-      add(st, el("p", "stage-eyebrow", n < 0 ? "De Jure · All four dimensions" : "De Jure · Dimension " + (n + 1)),
-          el("h3", null, n < 0 ? "Overall index score" : dimById[S.dim].name));
-      add(when, el("span", null, "Law in force"), el("b", null, DJ_DATE));
-      stageHead.appendChild(add(sh, st, when));
+      stageHead.appendChild(deJureHead());
       var ms = el("div", "map-stage");
       world = drawWorld({ interactive: true, keyRef: function () { return S.dim; } });
       ms.appendChild(world);
@@ -1942,7 +2097,7 @@ window.CI_BOOT = function () {
     cmp.className = "btn btn-outline";
     cmp.addEventListener("click", function () { S.cmp = "mkt"; });
     add(tools, add(el("div", "ctrl-left"), el("span", "small muted", "Pairs shown:"), pc), cmp);
-    w.appendChild(tools);
+    if (!phone()) w.appendChild(tools);
     var body = el("div");
     w.appendChild(body);
     s.appendChild(w);
@@ -1952,6 +2107,7 @@ window.CI_BOOT = function () {
       perSeg.set(S.period);
       dsel.value = S.dim;
       body.textContent = "";
+      if (phone()) { deFactoPhone(body, draw); setAddress("/explore/defacto", ["period", "dim", "units", "cat"]); return; }
       var grid = el("div", "mgrid n" + S.units.length);
       S.units.forEach(function (u) { grid.appendChild(pairCard(u, S.period)); });
       body.appendChild(grid);
@@ -2013,6 +2169,17 @@ window.CI_BOOT = function () {
     if (sel.length < 2) { host.appendChild(el("p", "muted", "Pick at least two jurisdictions.")); return; }
     var key = seriesKey(sel.map(function (c) { return { label: jurName[c], color: jurColor(c), shape: "sq" }; }));
 
+    if (phone()) {
+      host.appendChild(chartHead("Overall index and the four dimensions", "De Jure, " + DJ_DATE + "."));
+      KEYS.forEach(function (k) {
+        host.appendChild(phoneBarGroup(keyShort(k), sel.map(function (c) {
+          return { label: jurName[c], color: jurColor(c), v: val(c, k), click: function () { go("#/jurisdiction/" + c + (k === "overall" ? "" : "?dim=" + k)); } };
+        })));
+      });
+      host.appendChild(chartHead("Category by category", null));
+      host.appendChild(categoryMatrix(sel));
+      return;
+    }
     /* grouped bars: overall and the four dimensions */
     host.appendChild(chartHead("Overall index and the four dimensions", "De Jure, " + DJ_DATE + ".",
       [helpLink("#/methodology/dejure", "How the scores are built")]));
@@ -2080,6 +2247,34 @@ window.CI_BOOT = function () {
     host.appendChild(add(el("div", "toolbar"), add(el("div", "ctrl-left"), el("span", "small muted", "Gatekeeper–market pairs (two or three):"), pairChips(3, redraw))));
     var sel = S.units.slice();
     host.appendChild(el("p", "small muted", DF_BASE + " is before the Digital Markets Act's obligations applied (March 2024); " + DF_NOW + " is the latest observation."));
+    if (phone()) {
+      host.appendChild(chartHead("Before and after: De Facto index and dimensions", "Tick: " + DF_BASE + ". Bar: " + DF_NOW + "."));
+      KEYS.forEach(function (k) {
+        host.appendChild(phoneBarGroup(keyShort(k), sel.map(function (u) {
+          var a = mVal("de_facto", u, "baseline", k), b = mVal("de_facto", u, "current", k);
+          return { label: unitById[u].name, color: UNIT_COLOR[u], v: b, tick: a, text: num(a) + " → " + num(b) };
+        })));
+      });
+      host.appendChild(chartHead("Mechanism comparison", "The same sixteen indicators for each pair, " + DF_BASE + " and " + DF_NOW + "."));
+      host.appendChild(seriesKey(sel.map(function (u) { return { label: unitById[u].name, color: UNIT_COLOR[u] }; })));
+      indButtons = {};
+      var mc = el("div", "ph-mech");
+      D.dimensions.forEach(function (d) {
+        mc.appendChild(add(el("div", "ph-dimhead"), el("span", null, d.id + " · " + d.name)));
+        D.mechanisms.filter(function (m) { return m.dimension === d.id; }).forEach(function (m) {
+          var cells = el("div", "cells n" + sel.length);
+          sel.forEach(function (u) {
+            var it = D.deFacto.items.filter(function (x) { return x.unit === u && x.mechanism === m.id; })[0], dot = el("i", "dot");
+            dot.style.background = UNIT_COLOR[u];
+            cells.appendChild(add(el("span", "c"), dot, it ? indicatorCell(u, it, "change") : null));
+          });
+          mc.appendChild(add(el("div", "ph-mrow"), add(el("div", "nm"), el("span", "n", m.code), m.indicator), cells));
+        });
+      });
+      host.appendChild(mc);
+      host.appendChild(deFactoKey("change"));
+      return;
+    }
     host.appendChild(chartHead("Before and after: De Facto index and dimensions", "Hollow: " + DF_BASE + ". Filled: " + DF_NOW + ".",
       [helpLink("#/methodology/defacto", "How a De Facto score is built")]));
     host.appendChild(seriesKey(sel.map(function (u) { return { label: unitById[u].name, color: UNIT_COLOR[u] }; })));
@@ -2185,6 +2380,40 @@ window.CI_BOOT = function () {
     else KEYS.forEach(function (k) {
       groups.push({ u: S.unit, k: k, label: keyShort(k), click: function () { var c = host.querySelector(".mech-gap"); if (c) c.scrollIntoView({ behavior: "smooth", block: "start" }); } });
     });
+    if (phone()) {
+      host.appendChild(chartHead(S.unit === "all" ? "Law against market: the three pairs" : "Law against market: " + unitById[S.unit].name + ", overall and by dimension",
+        "De Jure at market level, " + DJ_DATE + "; De Facto, " + DF_NOW + ". The gap is De Jure minus De Facto. Tick: De Facto, " + DF_BASE + "."));
+      groups.forEach(function (g) {
+        var dj = mVal("de_jure", g.u, "current", g.k), df = mVal("de_facto", g.u, "current", g.k), dfa = mVal("de_facto", g.u, "baseline", g.k);
+        host.appendChild(phoneBarGroup(g.label, [{ label: "De Jure", color: LAW, v: dj }, { label: "De Facto", color: UNIT_COLOR[g.u], v: df, tick: dfa }],
+          dj !== null && df !== null ? "gap " + num(dj - df) : ""));
+      });
+      var pm = el("div", "mech-gap");
+      if (S.unit === "all") {
+        pm.appendChild(chartHead("Gap breakdown by mechanism", "Pick one pair above to see law and market for each of the sixteen mechanisms."));
+      } else {
+        pm.appendChild(chartHead("Gap breakdown by mechanism: " + unitById[S.unit].name, "Law: " + DJ_DATE + ". Market: " + DF_BASE + " and " + DF_NOW + "."));
+        var ml = el("div", "ph-mech");
+        D.dimensions.forEach(function (d) {
+          ml.appendChild(add(el("div", "ph-dimhead"), el("span", null, d.id + " · " + d.name)));
+          D.mechanisms.filter(function (m) { return m.dimension === d.id; }).forEach(function (m) {
+            var it = D.deFacto.items.filter(function (x) { return x.unit === S.unit && x.mechanism === m.id; })[0];
+            var dj = D.markets.deJure.filter(function (x) { return x.unit === S.unit && x.mechanism === m.id && x.period === "current"; })[0];
+            var b = el("button", "ph-gaprow opens-panel"), vals = el("span", "vals");
+            b.type = "button";
+            add(vals, el("span", "lb", "Law"), dj ? paint(el("span", "pill-inline", glyph(dj.score)), dj.score) : el("span", null, "—"),
+                el("span", "lb", "Market"), it ? phoneIndChip(it, "change") : el("span", null, "—"),
+                el("span", "gp", it && it.status === "scored" && dj ? "gap " + num(dj.score - it.post, 1) : it ? (it.status === "missing" ? "Missing" : "Not applicable") : ""));
+            add(b, add(el("span", "nm"), el("span", "n", m.id + "."), m.name), vals);
+            b.addEventListener("click", function () { openIndicator(S.unit, m.id); });
+            ml.appendChild(b);
+          });
+        });
+        pm.appendChild(ml);
+      }
+      host.appendChild(pm);
+      return;
+    }
     host.appendChild(chartHead(S.unit === "all" ? "Law against market: the three pairs" : "Law against market: " + unitById[S.unit].name + ", overall and by dimension",
       "The gap is De Jure minus De Facto.",
       [helpLink("#/methodology/limits", "How to read the gap")]));
@@ -2350,6 +2579,7 @@ window.CI_BOOT = function () {
     if (hasLM) jump("Law and market", "lawmarket");
     jump("Legal sources", "legal");
     side.appendChild(list);
+    var onPhone = phone();
 
     main.appendChild(el("h1", "pname", j.name));
     var info = el("div", "pinfo");
@@ -2381,9 +2611,22 @@ window.CI_BOOT = function () {
     var level = CODES.filter(function (c) { return c !== code && val(c, "overall") === v; });
     or.appendChild(el("p", "small", cap(theName(code)) + " ranks " + ordinal(rankOf(code, "overall")) + " of " + nJ + " jurisdictions" +
       (level.length ? ", level with " + theNames(level) : "") + "."));
-    or.appendChild(rankColumns(code, "overall"));
+    if (!onPhone) or.appendChild(rankColumns(code, "overall"));
     add(og, ol, or);
     ov.appendChild(og);
+    var phFolds = {};
+    if (onPhone) {
+      var tiles = el("div", "ph-tiles");
+      DIMS.forEach(function (d) {
+        var t = paint(el("button", "ph-tile"), a.dims[d]);
+        t.type = "button";
+        t.setAttribute("aria-label", dimById[d].name + ", " + num(a.dims[d]) + ". Opens the categories.");
+        add(t, el("span", "k", d), el("b", null, num(a.dims[d])), el("span", "nm", DIM_SHORT[d]));
+        t.addEventListener("click", function () { if (phFolds[d]) { phFolds[d].open = true; scrollToEl(phFolds[d]); } });
+        tiles.appendChild(t);
+      });
+      ov.appendChild(tiles);
+    }
     if (j.enforcementNote) {
       ov.appendChild(el("h4", null, "Enforcement and legal setting"));
       ov.appendChild(el("p", "small", j.enforcementNote));
@@ -2401,6 +2644,19 @@ window.CI_BOOT = function () {
     var dc = el("div", "card");
     dc.appendChild(el("h2", null, j.name + " by Dimension"));
     DIMS.forEach(function (d, i) {
+      if (onPhone) {
+        var pm = D.mechanisms.filter(function (m) { return m.dimension === d; });
+        var pfull = pm.filter(function (m) { return cellOf(m.id, code).score === 1; }).length, pq = (D.paper.dimensionQuestions || {})[d], pr = el("div", "ranks3");
+        add(pr, el("span", null, "Rank"), el("b", null, rankOf(code, d) + " / " + nJ), el("span", null, "Average of " + words(nJ)),
+            el("b", null, num(avgOf(d))), el("span", null, "Categories in full"), el("b", null, pfull + " of " + pm.length));
+        var f = fold("Dimension " + (i + 1) + " | " + dimById[d].name, null,
+          [pq ? el("p", "small muted", pq.question) : null, pr, phoneCatRows(code, d), add(el("p", "ph-more"), link("#/methodology/" + d, "How it is measured"))], "ph-fold");
+        f.firstChild.appendChild(paint(el("b", "sc", num(a.dims[d])), a.dims[d]));
+        if (arg === d) f.open = true;
+        phFolds[d] = targets[d] = f;
+        dc.appendChild(f);
+        return;
+      }
       var b = el("div", "dimblock");
       targets[d] = b;
       var hd = el("div", "dimblock-head");
@@ -2458,9 +2714,16 @@ window.CI_BOOT = function () {
         "; filled marks are the latest observation."));
       lm.appendChild(add(el("p", "small"), link("#/explore/defacto", "Open the De Facto view →"), " · ", link("#/explore/compare?type=gap", "Law against market, mechanism by mechanism →")));
       UNITS.forEach(function (u) {
+        if (onPhone) {
+          var pj = mVal("de_jure", u, "current", "overall"), pf = mVal("de_facto", u, "current", "overall"), pa = mVal("de_facto", u, "baseline", "overall");
+          lm.appendChild(phoneBarGroup(unitById[u].name, [{ label: "De Jure", color: LAW, v: pj }, { label: "De Facto", color: UNIT_COLOR[u], v: pf, tick: pa }],
+            pj !== null && pf !== null ? "gap " + num(pj - pf) : ""));
+          return;
+        }
         lm.appendChild(el("h4", null, unitById[u].name + " · " + unitById[u].gatekeeper + " · " + unitById[u].market));
         lm.appendChild(lawMarketRows([u], KEYS));
       });
+      if (onPhone) lm.appendChild(el("p", "small muted", "Overall index. De Jure at market level, " + DJ_DATE + "; De Facto, " + DF_NOW + "; tick: De Facto, " + DF_BASE + "."));
     } else if (code === "DE") {
       lm.appendChild(okP(["Germany is covered by the EU's De Facto observations, which are made for three gatekeeper–market pairs across the European Union: see the ",
         link("#/jurisdiction/EU", "European Union profile"), "."]));
@@ -2491,7 +2754,7 @@ window.CI_BOOT = function () {
                        link("#/data/library?j=" + code, "Search them in the source library →")));
     main.appendChild(lc);
 
-    add(grid, side, main);
+    if (onPhone) grid.appendChild(main); else add(grid, side, main);
     app.appendChild(grid);
     // a link such as #/jurisdiction/JP?dim=D2 opens the profile at that dimension
     if (arg && targets[arg]) setTimeout(function () { targets[arg].scrollIntoView({ block: "start" }); }, 60);
@@ -2913,8 +3176,26 @@ window.CI_BOOT = function () {
     h(c5, "Coding judgment and validation");
     add(c5, ap("lim_judgment"));
 
-    add(grid, side, main);
+    var onPhone = phone();
+    if (onPhone) grid.appendChild(main); else add(grid, side, main);
     app.appendChild(grid);
+    // On a phone a section shows its title until it is opened.
+    function openSec(sn, on) {
+      var h2 = sn.querySelector("h2");
+      sn.classList.toggle("open", on);
+      if (h2) h2.setAttribute("aria-expanded", on ? "true" : "false");
+    }
+    if (onPhone) METH.forEach(function (x) {
+      var sn = cards[x[0]], h2 = sn && sn.querySelector("h2");
+      if (!h2) return;
+      sn.classList.add("ph-sec");
+      h2.setAttribute("role", "button");
+      h2.tabIndex = 0;
+      openSec(sn, false);
+      function toggle() { openSec(sn, !sn.classList.contains("open")); }
+      h2.addEventListener("click", toggle);
+      h2.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } });
+    });
 
     /* open the entry the address names: a section, a dimension or a category code */
     if (anchor) {
@@ -2930,6 +3211,7 @@ window.CI_BOOT = function () {
         target = document.getElementById("meth-" + key.toUpperCase());
         if (target) { target.open = true; target.classList.add("target"); }
       } else target = cards[key.toLowerCase()] || null;
+      if (onPhone && target) { var host = target.closest("section.art-sec"); if (host) openSec(host, true); }
       if (target) setTimeout(function () { target.scrollIntoView({ block: "start" }); }, 60);
     }
   }
@@ -3459,7 +3741,7 @@ window.CI_BOOT = function () {
     var F = { type: LIB_TYPES.some(function (t) { return t[0] === params.type; }) ? params.type : "", j: jurByCode[(params.j || "").toUpperCase()] ? params.j.toUpperCase() : "",
               dim: dimById[(params.dim || "").toUpperCase()] ? params.dim.toUpperCase() : "", cat: mechById[+params.cat] ? String(+params.cat) : "",
               period: params.period === "dj" || params.period === "df" ? params.period : "", q: params.q || "" };
-    var shown = 40;
+    var STEP = phone() ? 10 : 40, shown = STEP;      // records drawn at a time: fewer on a phone
     host.appendChild(chartHead("Sources and evidence: " + recs.length + " records",
       "The legal instruments, full texts and verbatim provisions behind the De Jure scores, and the sources behind the De Facto scores. Each record names the scores it supports."));
     var bar = el("div", "toolbar lib-bar"), left = el("div", "ctrl-left");
@@ -3479,9 +3761,9 @@ window.CI_BOOT = function () {
       var v = sType.value;
       F.type = v.indexOf("layer:") === 0 ? "" : v;
       F.period = v.indexOf("layer:") === 0 ? v.slice(6) : "";
-      shown = 40; draw();
+      shown = STEP; draw();
     });
-    var sJ = selectOf("Jurisdiction", [["", "All jurisdictions"]].concat(CODES.map(function (c) { return [c, jurName[c]]; })), function (v) { F.j = v; shown = 40; draw(); });
+    var sJ = selectOf("Jurisdiction", [["", "All jurisdictions"]].concat(CODES.map(function (c) { return [c, jurName[c]]; })), function (v) { F.j = v; shown = STEP; draw(); });
     sJ.value = F.j;
     // Dimension and obligation category in one list: a dimension's heading line picks all of its categories.
     var sC = el("select", "pselect");
@@ -3499,14 +3781,14 @@ window.CI_BOOT = function () {
       var v = sC.value;
       F.cat = v.indexOf("dim:") === 0 ? "" : v;
       F.dim = v.indexOf("dim:") === 0 ? v.slice(4) : "";
-      shown = 40; draw();
+      shown = STEP; draw();
     });
     var q = el("input");
     q.type = "search";
     q.placeholder = "Search titles and provisions";
     q.value = F.q;
     q.setAttribute("aria-label", "Search the library");
-    q.addEventListener("input", function () { F.q = q.value; shown = 40; draw(); });
+    q.addEventListener("input", function () { F.q = q.value; shown = STEP; draw(); });
     add(left, sType, sJ, sC, q);
     bar.appendChild(left);
     host.appendChild(bar);
@@ -3582,9 +3864,9 @@ window.CI_BOOT = function () {
       });
       more.textContent = "";
       if (hits.length > shown) {
-        var b = el("button", "btn btn-outline", "Show " + Math.min(40, hits.length - shown) + " more");
+        var b = el("button", "btn btn-outline", "Show " + Math.min(STEP, hits.length - shown) + " more");
         b.type = "button";
-        b.addEventListener("click", function () { shown += 40; draw(); });
+        b.addEventListener("click", function () { shown += STEP; draw(); });
         more.appendChild(b);
       }
       var qs = ["type", "j", "dim", "cat", "period", "q"].filter(function (k) { return F[k]; }).map(function (k) { return k + "=" + encodeURIComponent(F[k]); }).join("&");
@@ -3830,8 +4112,25 @@ window.CI_BOOT = function () {
     else if (page === "legal") pageLegal(app, arg.toUpperCase());
     else if (page === "about") pageAbout(app);
     else pageOverview(app);
+    // A chart drawn for the desktop would be shrunk to the width of a phone, its lettering with it. It keeps a size that
+    // can be read and scrolls sideways instead.
+    if (phone()) Array.prototype.forEach.call(app.querySelectorAll("svg.chart"), function (c) {
+      var vw = c.viewBox && c.viewBox.baseVal ? c.viewBox.baseVal.width : 0;
+      if (vw < 480 || !c.parentNode || c.parentNode.classList.contains("ph-scroll")) return;
+      var box = el("div", "ph-scroll");
+      box.tabIndex = 0;
+      box.setAttribute("role", "group");
+      box.setAttribute("aria-label", "Chart, scrolls sideways");
+      c.parentNode.insertBefore(box, c);
+      box.appendChild(c);
+      c.style.width = Math.min(vw, 600) + "px";
+      c.style.maxWidth = "none";
+      box.parentNode.insertBefore(el("p", "ph-swipe", "Swipe sideways to see the whole chart."), box);
+    });
     if (!(page === "methodology" && arg) && !(page === "jurisdiction" && params.dim) && !(page === "explore" && S.cat !== null)) window.scrollTo(0, 0);
   }
   window.addEventListener("hashchange", render);
+  // the phone layout and the desktop layout are different pages: draw again when the width crosses the line
+  if (PHONE_MQ.addEventListener) PHONE_MQ.addEventListener("change", render); else if (PHONE_MQ.addListener) PHONE_MQ.addListener(render);
   render();
 };

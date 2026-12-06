@@ -1595,7 +1595,26 @@ window.CI_BOOT = function () {
 
     /* featured data preview: one compact chart with context */
     var s4 = section("alt", "featured"), w4 = el("div", "wrap");
-    head(w4, "Featured data", "De Jure index of the " + words(nJ) + " jurisdictions");
+    if (phone()) {
+      // On a phone the first chart is law against market in the three pairs, and the ranking follows it (Chris,
+      // 2026-12-06: "approve", then "just for moblie"; the desktop keeps the ranking alone). The two paragraphs are the
+      // takeaways of the third and second analyses, which he reviewed on 2026-11-24.
+      var pin = insights(), pk = el("div", "kp"), pt = el("div"), pv = el("div", "viz");
+      head(w4, "Featured data", "Law against market in the three pairs, " + DF_NOW);
+      add(pt, okP(pin.gap.text), okP(pin.change.text));
+      var pa = link("#/explore/compare?type=gap", "Open in Explore Data →");
+      pa.className = "btn btn-outline";
+      pt.appendChild(add(el("p"), pa));
+      pv.appendChild(el("p", "small muted", "De Jure at market level, " + DJ_DATE + "; De Facto, " + DF_NOW + ". Tick: De Facto, " + DF_BASE + "."));
+      UNITS.forEach(function (u) {
+        var dj = mVal("de_jure", u, "current", "overall"), df = mVal("de_facto", u, "current", "overall"), dfa = mVal("de_facto", u, "baseline", "overall");
+        pv.appendChild(phoneBarGroup(unitById[u].name, [{ label: "De Jure", color: LAW, v: dj }, { label: "De Facto", color: UNIT_COLOR[u], v: df, tick: dfa }],
+          dj !== null && df !== null ? "gap " + num(dj - df) : ""));
+      });
+      add(pk, pv, pt);          // the bars before the paragraphs: on a phone the chart is what is seen first
+      w4.appendChild(pk);
+      w4.appendChild(chartHead("De Jure index of the " + words(nJ) + " jurisdictions"));
+    } else head(w4, "Featured data", "De Jure index of the " + words(nJ) + " jurisdictions");
     var fc = el("div", "kp"), ft = el("div"), fv = el("div", "viz");
     ft.appendChild(okP("Each bar is one jurisdiction's De Jure index in " + DJ_DATE + ": the mean of its " + words(nD) + " dimension scores, from 0 (no obligation category in the law) to 1 " +
       "(all " + words(nM) + " required in full). A score records the law as written, not compliance or market outcomes. " +

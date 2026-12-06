@@ -1560,11 +1560,15 @@ window.CI_BOOT = function () {
     head(w3, "Measurement framework", "Understanding the measurement");
     w3.appendChild(okP("The framework has " + words(nD) + " dimensions of competitive friction and " + words(nM) + " mechanisms. Each mechanism has one legal obligation " +
       "category (De Jure) and one observable indicator (De Facto). The two rows below follow each layer from its sources to its index.", "flow-lead"));
+    // One layer as numbered steps joined by a line; the last step, the index, is the filled one.
     function chain(label, steps) {
-      w3.appendChild(el("p", "flow-label", label));
-      var flow = el("div", "flow six");
-      steps.forEach(function (x) { flow.appendChild(add(el("div", "st"), el("b", null, x[0]), x[1])); });
-      w3.appendChild(flow);
+      var card = el("div", "chain-card"), ol = el("ol", "chain");
+      card.appendChild(el("p", "flow-label", label));
+      steps.forEach(function (x, i) {
+        ol.appendChild(add(el("li", i === steps.length - 1 ? "end" : null), add(el("span", "mark"), el("span", "num", String(i + 1)), el("i", "go")),
+          el("b", null, x[0]), el("span", "tx", x[1])));
+      });
+      w3.appendChild(add(card, ol));
     }
     chain("De Jure: from the legal text to the index",
       [["Legal instruments", "Each jurisdiction's digital-competition statutes, regulations, court remedies and conduct requirements are registered with their citations " +

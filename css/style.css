@@ -964,3 +964,10 @@ details.ph-fold .ranks3 { margin: 8px 0 10px; }
 .ph-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 0 -4px; padding: 0 4px 6px; }
 .ph-scroll svg.chart { display: block; }
 .ph-swipe { margin: 2px 0 6px; font-size: 0.78rem; color: var(--ink-3); }
+/* De Jure between 721 and 980px: the dimension buttons sit above the map in a grid of equal cells, the overall index
+   across the row and the dimensions two by two. (They were as wide as their text and wrapped where the line ended.) */
+@media (max-width: 980px) {
+  .explore-grid .dimlist { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding: 12px; }
+  .explore-grid .dimlist button { display: flex; align-items: center; justify-content: center; width: 100%; padding: 9px 12px; text-align: center; }
+  .explore-grid .dimlist button:first-of-type { grid-column: 1 / -1; }
+}

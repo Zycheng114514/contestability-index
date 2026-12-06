@@ -814,15 +814,40 @@ window.CI_BOOT = function () {
     current = null;
   }
 
+  // The parts every record panel is made of (a De Jure score, a De Facto indicator): a head, titled sections divided
+  // by a rule, rows of label and value, a list of sources, a list of links and a foot.
+  function pHead(p, crumb, title, sub) {
+    p.appendChild(add(el("header", "phead"), el("p", "crumb", crumb), el("h2", null, title), sub ? el("p", "psub", sub) : null));
+  }
+  function pSec(p, title) {
+    var s = el("section", "psec");
+    if (title) s.appendChild(el("h4", null, title));
+    p.appendChild(s);
+    return s;
+  }
+  function pRows(sec, rows) {
+    var dl = el("dl", "kv");
+    rows.forEach(function (r) { if (r[1]) add(dl, el("dt", null, r[0]), el("dd", null, r[1])); });
+    if (dl.firstChild) sec.appendChild(dl);
+  }
+  function pLinks(p, links) {
+    var n = el("nav", "panel-links");
+    links.forEach(function (a) { n.appendChild(a); });
+    p.appendChild(n);
+  }
+  function pFoot(p, lines) {
+    var f = el("footer", "pfoot");
+    lines.forEach(function (t) { if (t) f.appendChild(el("p", null, t)); });
+    p.appendChild(f);
+  }
+
   function openCell(pid, code) {
     var m = mechById[pid], c = cellOf(pid, code);
     current = { pid: pid, code: code };
     Object.keys(cellButtons).forEach(function (k) { cellButtons[k].classList.toggle("active", k === pid + "|" + code); });
     openPanel(function (p) {
-      p.appendChild(el("p", "crumb", m.dimension + " " + dimById[m.dimension].name + " · category " + m.id + " of " + nM));
-      p.appendChild(el("h2", null, m.name + ": " + jurName[code]));
-      if (m.description) p.appendChild(el("p", "muted small", m.description));
-      var fr = el("div", "factor-row");
+      pHead(p, m.dimension + " " + dimById[m.dimension].name + " · category " + m.id + " of " + nM, m.name + ": " + jurName[code], m.description);
+      var sc = el("div", "pscore"), fr = el("div", "factor-row");
       var informative = c.binding && c.binding.length < 3;
       [["Existence", c.existence, "existence"], ["Scope", c.scope, "scope"], ["Enforceability", c.enforceability, "enforceability"]]
         .forEach(function (f) {
@@ -831,38 +856,34 @@ window.CI_BOOT = function () {
           add(box, el("span", "fl", f[0]), el("span", "fv", glyph(f[1])), bind ? el("span", "fb", "binding") : null);
           fr.appendChild(box);
         });
-      p.appendChild(fr);
-      p.appendChild(el("p", "formula", "score = min(" + c.existence + ", " + c.scope + ", " + c.enforceability + ") = " + c.score));
-      if (c.factor_rationale) { p.appendChild(el("h4", null, "Why this score")); p.appendChild(el("p", null, c.factor_rationale)); }
-      p.appendChild(el("h4", null, "Legal basis"));
-      if (c.legal_form) p.appendChild(el("span", "badge form", pretty(c.legal_form)));
-      if (c.instrument_basis) p.appendChild(add(el("p"), el("strong", null, c.instrument_basis)));
-      if (c.legal_basis_full && c.legal_basis_full !== c.instrument_basis) p.appendChild(el("p", "small", c.legal_basis_full));
-      if (c.market_scope) p.appendChild(el("p", "small", "Market scope: " + c.market_scope));
-      (c.extracts || []).forEach(function (x, i) {
-        if (!i) p.appendChild(el("h4", null, "The legal text"));
-        p.appendChild(el("p", "small", x.instrument + (x.summary ? ": " + x.summary : "")));
-        if (x.text) p.appendChild(el("blockquote", null, x.text));
-        if (x.translation) p.appendChild(el("blockquote", "translation", x.translation));
-      });
+      p.appendChild(add(sc, fr, el("p", "formula", "score = min(" + c.existence + ", " + c.scope + ", " + c.enforceability + ") = " + c.score)));
+      if (c.factor_rationale) pSec(p, "Why this score").appendChild(el("p", null, c.factor_rationale));
+      pRows(pSec(p, "Legal basis"), [["Legal form", pretty(c.legal_form)], ["Instrument", c.instrument_basis],
+        ["Citation", c.legal_basis_full !== c.instrument_basis ? c.legal_basis_full : ""], ["Market scope", c.market_scope]]);
+      if ((c.extracts || []).length) {
+        var lt = pSec(p, "The legal text");
+        c.extracts.forEach(function (x) {
+          lt.appendChild(add(el("p", "ptag"), el("strong", null, x.instrument), x.summary ? ": " + x.summary : null));
+          if (x.text) lt.appendChild(el("blockquote", null, x.text));
+          if (x.translation) lt.appendChild(el("blockquote", "translation", x.translation));
+        });
+      }
       var inst = (D.instruments[code] || []).filter(function (i) {
         var stem = (i.name || "").split(" (")[0];
         return stem && ((c.instrument_basis || "").indexOf(stem) !== -1 || (c.legal_basis_full || "").indexOf(stem) !== -1);
       });
       if (inst.length) {
-        p.appendChild(el("h4", null, "Official sources"));
-        var ul = el("ul", "link-list");
-        inst.forEach(function (i) { ul.appendChild(add(el("li"), el("strong", null, i.name), " ", i.url ? extLink(i.url, i.sourceLabel || domain(i.url)) : null)); });
-        p.appendChild(ul);
+        var ul = el("ul", "plist");
+        inst.forEach(function (i) { ul.appendChild(add(el("li"), el("span", null, i.name), i.url ? extLink(i.url, i.sourceLabel || domain(i.url)) : null)); });
+        pSec(p, "Official sources").appendChild(ul);
       }
-      if (c.evidence_notes) { p.appendChild(el("h4", null, "Evidence notes")); p.appendChild(el("p", "small", c.evidence_notes)); }
-      if (c.pipeline) { p.appendChild(el("h4", null, "Announced, not in force")); p.appendChild(el("p", "small", c.pipeline)); }
-      if (c.evidence_date) p.appendChild(el("p", "small muted", "Evidence as of " + c.evidence_date + "."));
-      p.appendChild(add(el("p", "panel-links"), link("#/methodology/" + m.code, "How this category is scored →"), " ",
-                        link("#/jurisdiction/" + code, "Open the " + jurName[code] + " profile →"), " ",
-                        link("#/data/library?j=" + code + "&cat=" + m.id + "&period=dj", "Sources of this observation →")));
-      p.appendChild(el("p", "small muted", "Record " + recordId("dj", code, m, "current") + " · database row " + (c.id || "—") + "."));
-      p.appendChild(el("p", "small muted", "Keys: ← → jurisdictions · ↑ ↓ categories · Esc closes."));
+      if (c.evidence_notes) pSec(p, "Evidence notes").appendChild(el("p", null, c.evidence_notes));
+      if (c.pipeline) pSec(p, "Announced, not in force").appendChild(el("p", null, c.pipeline));
+      pLinks(p, [link("#/methodology/" + m.code, "How this category is scored →"), link("#/jurisdiction/" + code, "Open the " + jurName[code] + " profile →"),
+                 link("#/data/library?j=" + code + "&cat=" + m.id + "&period=dj", "Sources of this observation →")]);
+      pFoot(p, [c.evidence_date ? "Evidence as of " + c.evidence_date + "." : "",
+                "Record " + recordId("dj", code, m, "current") + " · database row " + (c.id || "—") + ".",
+                "Keys: ← → jurisdictions · ↑ ↓ categories · Esc closes."]);
     });
   }
   function step(dP, dJ) {
@@ -914,50 +935,47 @@ window.CI_BOOT = function () {
     current = null;
     Object.keys(indButtons).forEach(function (k) { indButtons[k].classList.toggle("active", k === u + "|" + mid); });
     openPanel(function (p) {
-      p.appendChild(el("p", "crumb", m.dimension + " " + dimById[m.dimension].name + " · indicator " + m.code));
-      p.appendChild(el("h2", null, m.indicator + ": " + unit.name));
-      p.appendChild(el("p", "small muted", [unit.gatekeeper, unit.market, unitPlace(u)].filter(Boolean).join(" · ")));
-      var states = D.paper.codingStates || {};
+      pHead(p, m.dimension + " " + dimById[m.dimension].name + " · indicator " + m.code, m.indicator + ": " + unit.name,
+            [unit.gatekeeper, unit.market, unitPlace(u)].filter(Boolean).join(" · "));
+      var states = D.paper.codingStates || {}, sc = el("div", "pscore");
       if (it.status === "scored") {
         var fr = el("div", "factor-row two");
         [[DF_BASE, it.pre], [DF_NOW, it.post]].forEach(function (x) {
           fr.appendChild(add(paint(el("div", "factor"), x[1]), el("span", "fl", x[0]), el("span", "fv", glyph(x[1]))));
         });
-        p.appendChild(fr);
+        sc.appendChild(fr);
         if (it.confidence) {
           var lvl = (CONF[it.confidence] || [0, it.confidence.toLowerCase()])[1], def = (D.paper.confidenceLevels || {})[cap(lvl)];
-          p.appendChild(el("p", "small", "Confidence: " + lvl + (def ? " (" + def + ")" : "") + "."));
+          sc.appendChild(el("p", "pnote", "Confidence: " + lvl + (def ? " (" + def + ")" : "") + "."));
         }
       } else if (it.status === "missing") {
-        p.appendChild(el("p", "formula", "Missing" + (states.Missing ? ": " + states.Missing : "") + ". Left out of the index."));
+        sc.appendChild(el("p", "formula", "Missing" + (states.Missing ? ": " + states.Missing : "") + ". Left out of the index."));
       } else {
-        p.appendChild(el("p", "formula", "Not applicable" + (states["Not Applicable"] ? ": " + states["Not Applicable"] : "") + ". Left out of the index."));
+        sc.appendChild(el("p", "formula", "Not applicable" + (states["Not Applicable"] ? ": " + states["Not Applicable"] : "") + ". Left out of the index."));
       }
-      p.appendChild(el("h4", null, "Evidence and scoring rationale"));
-      p.appendChild(el("p", null, it.evidence || "—"));
+      p.appendChild(sc);
+      pSec(p, "Evidence and scoring rationale").appendChild(el("p", null, it.evidence || "—"));
       if (it.sources.length) {
-        p.appendChild(el("h4", null, "Sources"));
-        var ul = el("ul", "link-list");
+        var ul = el("ul", "plist");
         it.sources.forEach(function (l) {
-          ul.appendChild(l.url ? add(el("li"), extLink(l.url, l.title), el("span", "muted small", " · " + domain(l.url))) : el("li", null, l.title));
+          ul.appendChild(l.url ? add(el("li"), extLink(l.url, l.title), el("span", "muted", domain(l.url))) : el("li", null, l.title));
         });
-        p.appendChild(ul);
+        pSec(p, "Sources").appendChild(ul);
       }
       var dj = D.markets.deJure.filter(function (r) { return r.unit === u && r.mechanism === mid && r.period === "current"; })[0];
       if (dj) {
-        p.appendChild(el("h4", null, "The law for this mechanism in this market, " + DJ_DATE));
-        p.appendChild(add(el("p"), paint(el("span", "pill-inline", glyph(dj.score)), dj.score), " ", el("strong", null, m.id + ". " + m.name),
+        var law = pSec(p, "The law for this mechanism in this market, " + DJ_DATE);
+        law.appendChild(add(el("p"), paint(el("span", "pill-inline", glyph(dj.score)), dj.score), " ", el("strong", null, m.id + ". " + m.name),
           " · min(Existence " + dj.existence + ", Scope " + dj.scope + ", Enforceability " + dj.enforceability + ")"));
-        if (dj.provision) p.appendChild(el("p", "small", dj.provision));
-        if (dj.hook) p.appendChild(el("p", "small", dj.hook));
-        if (dj.extract) p.appendChild(el("blockquote", null, dj.extract));
-        if (dj.note) p.appendChild(el("p", "small muted", dj.note));
+        if (dj.provision) law.appendChild(el("p", null, dj.provision));
+        if (dj.hook) law.appendChild(el("p", null, dj.hook));
+        if (dj.extract) law.appendChild(el("blockquote", null, dj.extract));
+        if (dj.note) law.appendChild(el("p", "pnote", dj.note));
       }
-      p.appendChild(add(el("p", "panel-links"), link("#/methodology/" + m.code, "How this indicator is scored →"), " ",
-                        link("#/explore/compare?type=gap&unit=" + u + "&cat=" + mid, "Law and market for this mechanism →"), " ",
-                        link("#/data/library?type=defacto&cat=" + mid + "&q=" + encodeURIComponent(recordId("df", u, m, "current")), "Sources of this observation →")));
-      p.appendChild(el("p", "small muted", "Records " + recordId("df", u, m, "baseline") + " and " + recordId("df", u, m, "current") + "."));
-      p.appendChild(el("p", "small muted", "Esc closes."));
+      pLinks(p, [link("#/methodology/" + m.code, "How this indicator is scored →"),
+                 link("#/explore/compare?type=gap&unit=" + u + "&cat=" + mid, "Law and market for this mechanism →"),
+                 link("#/data/library?type=defacto&cat=" + mid + "&q=" + encodeURIComponent(recordId("df", u, m, "current")), "Sources of this observation →")]);
+      pFoot(p, ["Records " + recordId("df", u, m, "baseline") + " and " + recordId("df", u, m, "current") + ".", "Esc closes."]);
     });
   }
 
